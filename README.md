@@ -702,7 +702,7 @@ make undeploy
 
 By default the operator runs without any extra volume, and new instances run the
 standard Flyway migrations on first start. To let new instances load a
-pre-generated schema dump instead (about 30 seconds instead of about 20 minutes):
+pre-generated schema dump instead (about a minute, up to 2 to 3 minutes on DHIS2 2.43, instead of about 20 minutes):
 
 1. Set an RWX storage class in `config/schema-dumps/pvc.yaml` and apply it with
    `kubectl apply -f config/schema-dumps/pvc.yaml`.
