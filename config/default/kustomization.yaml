@@ -8,10 +8,6 @@ namespace: dhis2-operator-system
 # field above.
 namePrefix: dhis2-operator-
 
-images:
-- name: controller
-  newName: ghcr.io/yalim-cloud/dhis2-operator
-  newTag: latest
 
 # Labels to add to all resources and selectors.
 #labels:
