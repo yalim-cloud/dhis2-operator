@@ -71,7 +71,7 @@ func TestEnableFastInitWiring(t *testing.T) {
 
 	enableFastInit(deployment, instance, bootstrapProfileFromEnv())
 
-	order := []string{}
+	order := make([]string, 0, len(deployment.Spec.Template.Spec.InitContainers))
 	for _, c := range deployment.Spec.Template.Spec.InitContainers {
 		order = append(order, c.Name)
 	}

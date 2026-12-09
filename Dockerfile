@@ -1,7 +1,7 @@
 # Build the manager binary
 # Alpine builder: the Debian-based golang images ship CRITICAL CVEs (openssl,
 # perl, gnutls) and the binary is CGO_ENABLED=0 static, so musl is never linked.
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 ARG TARGETOS
 ARG TARGETARCH
 
