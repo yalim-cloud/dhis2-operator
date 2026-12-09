@@ -633,11 +633,16 @@ env:
 
 ### To Deploy on the cluster
 
-**Quick install (released bundle):**
+**Quick install (released bundle, pinned to a version):**
 
 ```sh
-kubectl apply -f https://raw.githubusercontent.com/yalim-cloud/dhis2-operator/main/dist/install.yaml
+kubectl apply -f https://github.com/yalim-cloud/dhis2-operator/releases/latest/download/install.yaml
 ```
+
+Each [release](https://github.com/yalim-cloud/dhis2-operator/releases) attaches an
+`install.yaml` whose image is pinned to that release's tag. Replace `latest/download`
+with `download/<tag>` to install a specific version. The `dist/install.yaml` committed
+in the repo tracks `:latest` and is meant for development.
 
 **Or build and push your own image:**
 

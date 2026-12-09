@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -39,3 +39,31 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:${{ github.ref_name }}
             ghcr.io/${{ github.repository }}:latest
+
+  manifests:
+    name: Publish tag-pinned install.yaml
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Render install.yaml for this tag
+        run: make build-installer IMG=ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+
+      - name: Attach it to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          grep -q "image: ghcr.io/${{ github.repository }}:${TAG}$" dist/install.yaml
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/install.yaml --clobber
+          else
+            gh release create "$TAG" dist/install.yaml --title "$TAG" --generate-notes
+          fi

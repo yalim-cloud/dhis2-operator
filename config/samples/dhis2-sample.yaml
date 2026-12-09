@@ -1,16 +1,22 @@
+# Minimal DHIS2 instance: the quickest way to try the operator.
+# Set the two storage classes to ones that exist in your cluster
+# (kubectl get storageclass), then: kubectl apply -f dhis2-sample.yaml
 apiVersion: dhis2.yalim.cloud/v1alpha1
 kind: DHIS2Instance
 metadata:
   name: dhis2-sample
 spec:
-  dhis2Version: "2.38"
-  dataVolume:
-    size: "10Gi"
-  dbVolume:
-    size: "10Gi"
-  redisVolume:
-    size: "1Gi"
+  instanceName: dhis2-sample
+  dhis2Version: "2.41"
   db:
     hostname: dhis2-sample-postgresql
     database: dhis2
     username: dhis
+  # Shared DHIS2 files. ReadWriteMany is needed for more than one replica.
+  dataVolume:
+    storageClass: your-rwx-storage-class
+    size: 10Gi
+  # PostgreSQL data. Block storage (ReadWriteOnce) is recommended.
+  dbVolume:
+    storageClass: your-block-storage-class
+    size: 20Gi
