@@ -1,0 +1,49 @@
+apiVersion: dhis2.yalim.cloud/v1alpha1
+kind: DHIS2Instance
+metadata:
+  name: dhis2-instance-with-shared-memory
+  namespace: default
+spec:
+  instanceName: "test-instance-with-shared-memory"
+  dhis2Version: "2.40.7.1"
+  db:
+    hostname: "test-db-host"
+    username: "dhis2"
+    database: "dhis2"
+  dataVolume:
+    storageClass: "standard"
+    size: "10Gi"
+  dbVolume:
+    storageClass: "standard"
+    size: "50Gi"
+  redisVolume:
+    storageClass: "standard"
+    size: "5Gi"
+  resourceLimits:
+    dhis2:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2000m"
+        memory: "4Gi"
+    postgresql:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2000m"
+        memory: "4Gi"
+      sharedMemory: "1Gi"  # Shared memory configuration for analytics workloads
+    redis:
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+  env:
+    - name: "WAIT_FOR_DB_CONTAINER"
+      value: "postgres"
+    - name: "JAVA_OPTS"
+      value: "-Xmx3g -Xms1g"

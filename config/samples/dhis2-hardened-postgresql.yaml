@@ -1,0 +1,58 @@
+# DHIS2Instance with Hardened PostgreSQL Image
+# 
+# This example shows how to deploy a NEW DHIS2 instance using the
+# security-hardened PostgreSQL 14 with PostGIS 3.5 image.
+#
+# As of 2026-07-24, "14-3.5-alpine" is the operator DEFAULT.
+# This sample explicitly sets it for clarity and documentation purposes.
+#
+# EXISTING instances that were pinned to "14-3.4-alpine" can be upgraded
+# by changing postgresqlVersion during a maintenance window.
+#
+# Usage:
+#   kubectl apply -f this-file.yaml -n <namespace>
+
+apiVersion: dhis2.yalim.cloud/v1alpha1
+kind: DHIS2Instance
+metadata:
+  name: example-hardened
+  namespace: example-namespace
+spec:
+  instanceName: example-hardened
+  dhis2Version: "2.41.6"
+  
+  # SECURITY: Use hardened PostgreSQL image with latest CVE patches
+  # This is now the operator default (14-3.5-alpine, 0 critical CVEs)
+  # Explicitly set here for clarity and to prevent accidental downgrades
+  postgresqlVersion: "14-3.5-alpine"
+  
+  db:
+    hostname: postgresql
+    username: dhis
+    database: dhis2
+    # Password is auto-generated if not specified
+    # Or you can reference a secret
+  
+  dataVolume:
+    storageClass: your-rwo-storage-class
+    size: 50Gi
+  
+  dbVolume:
+    storageClass: your-rwo-storage-class
+    size: 100Gi
+  
+  resourceLimits:
+    dhis2:
+      limits:
+        cpu: "4"
+        memory: "8Gi"
+      requests:
+        cpu: "2"
+        memory: "6Gi"
+    postgresql:
+      limits:
+        cpu: "4"
+        memory: "8Gi"
+      requests:
+        cpu: "2"
+        memory: "6Gi"

@@ -1,0 +1,5 @@
+## Append samples of your project ##
+resources:
+- dhis2_v1alpha1_dhis2instance.yaml
+- dhis2-instance-with-shared-memory.yaml
+# +kubebuilder:scaffold:manifestskustomizesamples

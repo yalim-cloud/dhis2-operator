@@ -1,0 +1,13 @@
+apiVersion: dhis2.yalim.cloud/v1alpha1
+kind: DHIS2Instance
+metadata:
+  name: my-first-dhis2-instance
+  namespace: default
+spec:
+  dhis2Version: "2.42"
+  db:
+    hostname: "my-first-dhis2-instance-postgresql"
+    username: "dhis"
+    database: "dhis2"
+  dataVolume:
+    size: "10Gi"

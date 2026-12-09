@@ -1,0 +1,16 @@
+YaLIM dhis2-operator
+Copyright 2025-2026 YaLIM LLC (Virginia, USA).
+
+Created by Romain-Rolland Tohouri (https://github.com/romyt).
+
+This product includes software developed at YaLIM (https://yalim.org),
+the company behind the YaLIM hosting platform (https://yalim.cloud).
+
+The YaLIM name and logo are trademarks of YaLIM LLC. The Apache License,
+Section 6, does not grant permission to use these trademarks except as
+required for reasonable and customary use in describing the origin of the
+work.
+
+This project was scaffolded with Kubebuilder (https://kubebuilder.io),
+Copyright The Kubernetes Authors, licensed under the Apache License,
+Version 2.0.

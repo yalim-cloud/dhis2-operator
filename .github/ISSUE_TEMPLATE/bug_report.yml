@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in the operator does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For **security vulnerabilities**, do not file an
+        issue — use [private reporting](../../security/advisories/new) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Minimal DHIS2Instance manifest and commands that trigger the behavior.
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: operator-version
+    attributes:
+      label: Operator image tag / digest
+      placeholder: ghcr.io/yalim-cloud/dhis2-operator:latest@sha256:...
+    validations:
+      required: true
+  - type: input
+    id: k8s-version
+    attributes:
+      label: Kubernetes version
+      placeholder: v1.33.x (kind, k3s, EKS, GKE, AKS, ...)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant operator logs
+      description: kubectl logs -n dhis2-operator-system deployment/dhis2-operator-controller-manager
+      render: text

@@ -1,0 +1,16 @@
+apiVersion: dhis2.yalim.cloud/v1alpha1
+kind: DHIS2Instance
+metadata:
+  name: dhis2-sample
+spec:
+  dhis2Version: "2.38"
+  dataVolume:
+    size: "10Gi"
+  dbVolume:
+    size: "10Gi"
+  redisVolume:
+    size: "1Gi"
+  db:
+    hostname: dhis2-sample-postgresql
+    database: dhis2
+    username: dhis

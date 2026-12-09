@@ -1,0 +1,47 @@
+apiVersion: dhis2.yalim.cloud/v1alpha1
+kind: DHIS2Instance
+metadata:
+  name: dhis2-instance-with-limits
+  namespace: default
+spec:
+  instanceName: "test-instance-with-limits"
+  dhis2Version: "2.40.0.0"
+  db:
+    hostname: "test-db-host"
+    username: "dhis2"
+    database: "dhis2"
+  dataVolume:
+    size: "10Gi"
+  dbVolume:
+    size: "20Gi"
+  redisVolume:
+    size: "5Gi"
+  resourceLimits:
+    dhis2:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+      storage: "5Gi"
+    postgresql:
+      requests:
+        cpu: "200m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      storage: "5Gi"
+      sharedMemory: "256Mi"  # Shared memory configuration
+    redis:
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+      limits:
+        cpu: "200m"
+        memory: "256Mi"
+      storage: "200Mi"
+  env:
+    - name: "WAIT_FOR_DB_CONTAINER"
+      value: "postgres"

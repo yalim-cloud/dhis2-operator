@@ -1,0 +1,1084 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+    control-plane: controller-manager
+  name: dhis2-operator-system
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.18.0
+  name: dhis2instances.dhis2.yalim.cloud
+spec:
+  group: dhis2.yalim.cloud
+  names:
+    kind: DHIS2Instance
+    listKind: DHIS2InstanceList
+    plural: dhis2instances
+    singular: dhis2instance
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: DHIS2Instance is the Schema for the dhis2instances API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of DHIS2Instance
+            properties:
+              clickHouseConfig:
+                description: |-
+                  ClickHouseConfig defines ClickHouse analytics database configuration (optional)
+                  When enabled, DHIS2 will use ClickHouse for analytics queries instead of PostgreSQL
+                properties:
+                  database:
+                    description: Database is the ClickHouse database name for analytics
+                    maxLength: 63
+                    pattern: ^[A-Za-z0-9_][A-Za-z0-9_.-]*$
+                    type: string
+                  enabled:
+                    default: false
+                    description: Enabled indicates whether ClickHouse analytics is
+                      enabled
+                    type: boolean
+                  hostname:
+                    description: |-
+                      Hostname is the ClickHouse server hostname
+                      Example: "clickhouse.analytics.svc.cluster.local"
+                    maxLength: 253
+                    pattern: ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$
+                    type: string
+                  port:
+                    default: 8123
+                    description: 'Port is the ClickHouse HTTP port (default: 8123)'
+                    type: integer
+                  secretName:
+                    description: |-
+                      SecretName is the name of the Kubernetes secret containing the ClickHouse password
+                      The secret should have a key named "password"
+                    type: string
+                  username:
+                    description: Username is the ClickHouse username
+                    maxLength: 63
+                    pattern: ^[A-Za-z0-9_][A-Za-z0-9_.-]*$
+                    type: string
+                type: object
+              customDomain:
+                description: |-
+                  CustomDomain is an optional fully-qualified domain name for this instance.
+                  It may be empty (the instance then uses the default domain). When set, it
+                  must be a valid public domain (at least one dot and an alphabetic TLD),
+                  otherwise Let's Encrypt cannot issue a certificate for it and the
+                  resulting Certificate stays NotReady (CertManagerCertNotReady alert).
+                  Bare labels (e.g. "myinstance") and non-public TLDs (e.g. "myhost.dhis2")
+                  are rejected. The pattern therefore matches either an empty string or a
+                  valid FQDN. (Whether the domain resolves in DNS is verified by
+                  cert-manager/ACME at issuance time, not by this structural pattern.)
+                maxLength: 253
+                pattern: ^(([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,})?$
+                type: string
+              dataVolume:
+                description: DataVolume defines the data volume for the DHIS2 instance
+                properties:
+                  size:
+                    minLength: 1
+                    type: string
+                  storageClass:
+                    type: string
+                required:
+                - size
+                - storageClass
+                type: object
+              db:
+                description: DB defines the database connection parameters
+                properties:
+                  database:
+                    minLength: 1
+                    type: string
+                  hostname:
+                    minLength: 1
+                    type: string
+                  username:
+                    minLength: 1
+                    type: string
+                required:
+                - database
+                - hostname
+                - username
+                type: object
+              dbVolume:
+                description: DataVolume defines the data volume for the DHIS2 instance
+                properties:
+                  size:
+                    minLength: 1
+                    type: string
+                  storageClass:
+                    type: string
+                required:
+                - size
+                - storageClass
+                type: object
+              dhis2Version:
+                minLength: 1
+                type: string
+              env:
+                items:
+                  description: Env defines an environment variable
+                  properties:
+                    name:
+                      minLength: 1
+                      type: string
+                    value:
+                      minLength: 1
+                      type: string
+                  required:
+                  - name
+                  - value
+                  type: object
+                type: array
+              ingressConfig:
+                description: |-
+                  IngressConfig defines ingress timeout and body size settings.
+                  Useful for instances with long-running analytics queries or large file transfers.
+                properties:
+                  proxyBodySize:
+                    default: 1g
+                    description: |-
+                      ProxyBodySize is the maximum allowed size of the client request body.
+                      Example: "1g" for 1GB, "500m" for 500MB. Default: "1g".
+                    type: string
+                  proxyConnectTimeout:
+                    default: 1800
+                    description: |-
+                      ProxyConnectTimeout is the timeout in seconds for establishing a connection to the upstream server.
+                      Default: 1800 (30 minutes). For long analytics queries, consider 7200 (2 hours).
+                    minimum: 1
+                    type: integer
+                  proxyReadTimeout:
+                    default: 1800
+                    description: |-
+                      ProxyReadTimeout is the timeout in seconds for reading a response from the upstream server.
+                      Default: 1800 (30 minutes). For long-running analytics, consider 7200 (2 hours).
+                    minimum: 1
+                    type: integer
+                  proxySendTimeout:
+                    default: 1800
+                    description: |-
+                      ProxySendTimeout is the timeout in seconds for transmitting a request to the upstream server.
+                      Default: 1800 (30 minutes). For large data exports, consider 7200 (2 hours).
+                    minimum: 1
+                    type: integer
+                type: object
+              instanceName:
+                minLength: 1
+                type: string
+              maintenanceMode:
+                default: false
+                description: |-
+                  MaintenanceMode enables maintenance mode for this instance.
+                  When enabled, the custom domain is redirected to a maintenance page
+                  while the default domain (DEFAULT_DOMAIN) remains accessible for admin tasks.
+                type: boolean
+              postgresConfig:
+                description: |-
+                  PostgresConfig defines PostgreSQL server configuration parameters for performance tuning
+                  These settings are applied via postgresql.conf
+                properties:
+                  checkpointCompletionTarget:
+                    default: "0.8"
+                    description: Memory used for buffering during WAL write process.
+                    type: string
+                  checkpointTimeout:
+                    description: |-
+                      Maximum time between automatic WAL checkpoints.
+                      Longer intervals reduce I/O but increase recovery time.
+                      Example: "15min"
+                    type: string
+                  effectiveCacheSize:
+                    description: |-
+                      Estimate of memory available for disk caching by OS.
+                      Should be inclusive of shared_buffers setting.
+                      Example: "8GB"
+                    type: string
+                  idleInTransactionSessionTimeout:
+                    default: "0"
+                    description: |-
+                      Maximum time (in milliseconds) that an idle transaction can remain open.
+                      Set to 0 to disable. Helps prevent connection pool exhaustion.
+                      Example: "300000" for 5 minutes
+                    type: string
+                  jit:
+                    default: "off"
+                    description: |-
+                      JIT compilation setting. Should be set to 'off' for PostgreSQL 12+ with DHIS2
+                      as it causes significant slowdown on Program Indicator queries.
+                    type: string
+                  lockTimeout:
+                    default: "0"
+                    description: |-
+                      Maximum time (in milliseconds) to wait for a lock before giving up.
+                      Set to 0 to disable (wait indefinitely).
+                      Example: "60000" for 1 minute, "0" for no timeout
+                    type: string
+                  maintenanceWorkMem:
+                    description: |-
+                      Memory for maintenance operations (creating indexes, vacuum, foreign keys).
+                      Increasing may improve analytics generation performance.
+                      Example: "1GB"
+                    type: string
+                  maxConnections:
+                    default: 200
+                    description: Maximum number of connections PostgreSQL will allow.
+                    type: integer
+                  maxLocksPerTransaction:
+                    default: 256
+                    description: |-
+                      Average number of object locks per transaction.
+                      Increased to 256 to support analytics workloads that create many temp tables/indexes.
+                    type: integer
+                  maxParallelMaintenanceWorkers:
+                    default: 1
+                    description: |-
+                      Maximum number of parallel workers for maintenance operations (CREATE INDEX, VACUUM).
+                      Lower value prevents analytics from overwhelming the stats collector.
+                    type: integer
+                  maxParallelWorkers:
+                    default: 2
+                    description: Maximum number of total parallel workers available.
+                    type: integer
+                  maxParallelWorkersPerGather:
+                    default: 1
+                    description: |-
+                      Maximum number of parallel workers per query gather operation.
+                      Lower value reduces parallel query overhead during analytics.
+                    type: integer
+                  maxWalSize:
+                    description: |-
+                      Maximum size WAL can reach during automatic checkpoints.
+                      Larger values help with write-intensive workloads like analytics.
+                      Example: "4GB"
+                    type: string
+                  minWalSize:
+                    description: |-
+                      Minimum size of WAL to recycle rather than delete.
+                      Should be set to prevent frequent WAL file creation.
+                      Example: "1GB"
+                    type: string
+                  randomPageCost:
+                    default: "1.1"
+                    description: |-
+                      Cost estimate for non-sequential disk page fetch (SSD optimization).
+                      Low value (1.1) for SSDs, default 4.0 for traditional disks.
+                    type: string
+                  sharedBuffers:
+                    description: |-
+                      Memory allocated for PostgreSQL caching (kernel shared memory).
+                      Should be around 40% of total memory dedicated for PostgreSQL.
+                      Example: "3GB"
+                    type: string
+                  statementTimeout:
+                    default: "0"
+                    description: |-
+                      Maximum time (in milliseconds) that a query can run before being cancelled.
+                      Set to 0 to disable (no timeout). This is important for long-running analytics.
+                      Example: "1800000" for 30 minutes, "0" for no timeout
+                    type: string
+                  synchronousCommit:
+                    default: "off"
+                    description: |-
+                      Whether transaction commits wait for WAL records to be written.
+                      Setting to 'off' improves performance for write-heavy systems.
+                    type: string
+                  tempBuffers:
+                    description: |-
+                      Maximum temporary buffers per database session for temporary tables.
+                      Example: "16MB"
+                    type: string
+                  trackActivityQuerySize:
+                    default: 8192
+                    description: Bytes reserved to track currently executing command
+                      per session.
+                    type: integer
+                  walBuffers:
+                    description: |-
+                      Amount of shared memory for WAL buffering.
+                      Auto-tuned by PostgreSQL if set to -1.
+                      Example: "32MB"
+                    type: string
+                  walWriterDelay:
+                    description: |-
+                      Delay between WAL write operations.
+                      High value improves performance on write-heavy systems.
+                      Example: "10s"
+                    type: string
+                  workMem:
+                    description: |-
+                      Memory used for internal sort and hash operations (per connection, per query).
+                      Essential for DHIS2 aggregation performance.
+                      Example: "24MB"
+                    type: string
+                type: object
+              postgresqlVersion:
+                description: |-
+                  PostgreSQLVersion specifies the PostGIS/PostgreSQL Docker image version.
+                  Example: "14-3.5-alpine", "16-3.5-alpine", "17-3.6-alpine"
+                  Default: "14-3.5-alpine" (hardened image, 0 critical CVEs as of 2026-07-24)
+                  IMPORTANT: Changing this on an existing instance will NOT trigger automatic migration.
+                  Manual pg_upgrade is required for major version changes (e.g., 14 -> 17).
+                  Only change this during planned maintenance windows.
+                type: string
+              redisVolume:
+                description: DataVolume defines the data volume for the DHIS2 instance
+                properties:
+                  size:
+                    minLength: 1
+                    type: string
+                  storageClass:
+                    type: string
+                required:
+                - size
+                - storageClass
+                type: object
+              replicas:
+                default: 1
+                description: |-
+                  Replicas is the number of DHIS2 application pod replicas.
+                  Requires a ReadWriteMany (RWX) storage class for the data volume
+                  when replicas > 1.
+                format: int32
+                minimum: 1
+                type: integer
+              resourceLimits:
+                description: ResourceLimitsSpec defines resource limits for all components
+                properties:
+                  dhis2:
+                    description: ComponentResourceLimits defines resource limits for
+                      a single component
+                    properties:
+                      limits:
+                        description: CPUAndMem defines CPU and memory resources
+                        properties:
+                          cpu:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                          memory:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                        type: object
+                      requests:
+                        description: CPUAndMem defines CPU and memory resources
+                        properties:
+                          cpu:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                          memory:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                        type: object
+                      sharedMemory:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                      storage:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                    type: object
+                  postgresql:
+                    description: ComponentResourceLimits defines resource limits for
+                      a single component
+                    properties:
+                      limits:
+                        description: CPUAndMem defines CPU and memory resources
+                        properties:
+                          cpu:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                          memory:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                        type: object
+                      requests:
+                        description: CPUAndMem defines CPU and memory resources
+                        properties:
+                          cpu:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                          memory:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                        type: object
+                      sharedMemory:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                      storage:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                    type: object
+                  redis:
+                    description: ComponentResourceLimits defines resource limits for
+                      a single component
+                    properties:
+                      limits:
+                        description: CPUAndMem defines CPU and memory resources
+                        properties:
+                          cpu:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                          memory:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                        type: object
+                      requests:
+                        description: CPUAndMem defines CPU and memory resources
+                        properties:
+                          cpu:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                          memory:
+                            pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                            type: string
+                        type: object
+                      sharedMemory:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                      storage:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                    type: object
+                type: object
+              resourceRequestRatios:
+                description: |-
+                  ResourceRequestRatios configures auto-calculation of resource requests from limits.
+                  When requests are not explicitly set, they are computed as ratio * limit.
+                  Default: CPU 50%, Memory 75%.
+                properties:
+                  cpuRatio:
+                    description: |-
+                      CPURatio is the fraction of CPU limit to use as request (0.0-1.0, default: 0.50).
+                      CPU is compressible, so a lower ratio avoids wasting allocatable capacity.
+                      Example: "0.50" for 50%
+                    pattern: ^(0(\.\d+)?|1(\.0+)?)$
+                    type: string
+                  memoryRatio:
+                    description: |-
+                      MemoryRatio is the fraction of memory limit to use as request (0.0-1.0, default: 0.75).
+                      Memory is incompressible, so a higher ratio ensures accurate scheduler placement.
+                      Example: "0.75" for 75%
+                    pattern: ^(0(\.\d+)?|1(\.0+)?)$
+                    type: string
+                type: object
+              resources:
+                description: Resources defines the resource limits for the DHIS2 instance
+                properties:
+                  limits:
+                    description: CPUAndMem defines CPU and memory resources
+                    properties:
+                      cpu:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                      memory:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                    type: object
+                  requests:
+                    description: CPUAndMem defines CPU and memory resources
+                    properties:
+                      cpu:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                      memory:
+                        pattern: ^([0-9]+(\.[0-9]+)?)([eEinumkKMGTP]*[-+]?[0-9]*)$
+                        type: string
+                    type: object
+                type: object
+              schedulingConfig:
+                description: |-
+                  SchedulingConfig defines pod scheduling constraints including node affinity.
+                  Use this to ensure pods are scheduled on specific nodes (e.g., same datacenter as network storage).
+                properties:
+                  allowedNodes:
+                    description: |-
+                      AllowedNodes is a list of node hostnames where pods can be scheduled.
+                      This creates a requiredDuringSchedulingIgnoredDuringExecution node affinity.
+                      Example: ["worker-0", "worker-1", "worker-2"]
+                    items:
+                      type: string
+                    type: array
+                  applyToPostgreSQL:
+                    default: true
+                    description: |-
+                      ApplyToPostgreSQL determines if scheduling constraints also apply to PostgreSQL pods.
+                      Default: true - ensures database is co-located with DHIS2 for optimal performance.
+                    type: boolean
+                  applyToRedis:
+                    default: true
+                    description: |-
+                      ApplyToRedis determines if scheduling constraints also apply to Redis pods.
+                      Default: true - ensures Redis is co-located with DHIS2 for optimal performance.
+                    type: boolean
+                  disableColocation:
+                    default: false
+                    description: |-
+                      DisableColocation turns off the default same-datacenter co-location of all
+                      instance components (DHIS2, PostgreSQL, Redis). When enabled (default), the
+                      operator injects a required pod affinity on topology.kubernetes.io/zone so
+                      every component of the instance schedules in the same datacenter, avoiding
+                      cross-datacenter latency. Instances with explicit placement (allowedNodes,
+                      preferredNodes or nodeSelector) are never co-location-constrained.
+                    type: boolean
+                  excludedNodes:
+                    description: |-
+                      ExcludedNodes is a list of node hostnames where pods should NOT be scheduled.
+                      Useful for excluding nodes with high latency or limited connectivity.
+                      Example: ["edge-node-0", "edge-node-1"]
+                    items:
+                      type: string
+                    type: array
+                  nodeSelector:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      NodeSelector is a map of key-value pairs that must match node labels.
+                      Simple node selection - pods will only be scheduled on nodes with all specified labels.
+                      Example: {"topology.kubernetes.io/zone": "zone-a"}
+                    type: object
+                  preferredNodes:
+                    description: |-
+                      PreferredNodes is a list of node hostnames where pods should preferably be scheduled.
+                      This creates a preferredDuringSchedulingIgnoredDuringExecution node affinity.
+                      Example: ["storage-0", "storage-1"]
+                    items:
+                      type: string
+                    type: array
+                  preferredWeight:
+                    default: 50
+                    description: |-
+                      PreferredWeight is the weight for preferred node scheduling (1-100).
+                      Higher values make the scheduler prefer these nodes more strongly.
+                    format: int32
+                    maximum: 100
+                    minimum: 1
+                    type: integer
+                type: object
+              stopped:
+                default: false
+                description: |-
+                  Stopped indicates whether the instance is stopped.
+                  When enabled, all components (DHIS2, PostgreSQL, Redis) are scaled to 0 replicas.
+                  The instance retains all data and configuration but consumes no compute resources.
+                  Use this to temporarily pause an instance while preserving its state.
+                type: boolean
+              timezone:
+                description: |-
+                  Timezone sets the server timezone for this instance as an IANA zone name
+                  (e.g. "Europe/Berlin", "America/New_York"). When set, the operator injects
+                  TZ and -Duser.timezone into the DHIS2 container, TZ into the PostgreSQL
+                  container, and timezone/log_timezone into the generated postgresql.conf.
+                  When empty (the default for every existing instance) nothing is injected
+                  and the components keep their built-in UTC default. Changing this value
+                  rolls the DHIS2 and PostgreSQL pods; stored data is never rewritten.
+                maxLength: 64
+                pattern: ^[A-Za-z][A-Za-z0-9+_-]*(/[A-Za-z0-9+_-]+)*$
+                type: string
+            required:
+            - dataVolume
+            - db
+            - dbVolume
+            - dhis2Version
+            - instanceName
+            type: object
+          status:
+            description: status defines the observed state of DHIS2Instance
+            properties:
+              conditions:
+                description: |-
+                  conditions represent the current state of the DHIS2Instance resource.
+                  Each condition has a unique type and reflects the status of a specific aspect of the resource.
+
+                  Standard condition types include:
+                  - "Available": the resource is fully functional
+                  - "Progressing": the resource is being created or updated
+                  - "Degraded": the resource failed to reach or maintain its desired state
+
+                  The status of each condition is one of True, False, or Unknown.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-controller-manager
+  namespace: dhis2-operator-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-leader-election-role
+  namespace: dhis2-operator-system
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-dhis2instance-admin-role
+rules:
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances
+  verbs:
+  - '*'
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-dhis2instance-editor-role
+rules:
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-dhis2instance-viewer-role
+rules:
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dhis2-operator-manager-role
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - persistentvolumeclaims
+  - secrets
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  - statefulsets
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - dhis2.yalim.cloud
+  resources:
+  - dhis2instances/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - ingresses
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - storage.k8s.io
+  resources:
+  - storageclasses
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dhis2-operator-metrics-auth-role
+rules:
+- apiGroups:
+  - authentication.k8s.io
+  resources:
+  - tokenreviews
+  verbs:
+  - create
+- apiGroups:
+  - authorization.k8s.io
+  resources:
+  - subjectaccessreviews
+  verbs:
+  - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dhis2-operator-metrics-reader
+rules:
+- nonResourceURLs:
+  - /metrics
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-leader-election-rolebinding
+  namespace: dhis2-operator-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dhis2-operator-leader-election-role
+subjects:
+- kind: ServiceAccount
+  name: dhis2-operator-controller-manager
+  namespace: dhis2-operator-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+  name: dhis2-operator-manager-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dhis2-operator-manager-role
+subjects:
+- kind: ServiceAccount
+  name: dhis2-operator-controller-manager
+  namespace: dhis2-operator-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dhis2-operator-metrics-auth-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dhis2-operator-metrics-auth-role
+subjects:
+- kind: ServiceAccount
+  name: dhis2-operator-controller-manager
+  namespace: dhis2-operator-system
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+    control-plane: controller-manager
+  name: dhis2-operator-controller-manager-metrics-service
+  namespace: dhis2-operator-system
+spec:
+  ports:
+  - name: https
+    port: 8443
+    protocol: TCP
+    targetPort: 8443
+  selector:
+    app.kubernetes.io/name: dhis2-operator
+    control-plane: controller-manager
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: dhis2-operator
+    control-plane: controller-manager
+  name: dhis2-operator-controller-manager
+  namespace: dhis2-operator-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dhis2-operator
+      control-plane: controller-manager
+  strategy:
+    rollingUpdate: null
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: manager
+      labels:
+        app.kubernetes.io/name: dhis2-operator
+        control-plane: controller-manager
+    spec:
+      containers:
+      - args:
+        - --metrics-bind-address=:8443
+        - --leader-elect
+        - --health-probe-bind-address=:8081
+        command:
+        - /manager
+        env:
+        - name: DEFAULT_DOMAIN
+          value: example.com
+        image: ghcr.io/yalim-cloud/dhis2-operator:latest
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8081
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        name: manager
+        ports: []
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8081
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+        volumeMounts:
+        - mountPath: /schema-dumps
+          name: schema-dumps
+          readOnly: true
+      imagePullSecrets:
+      - name: regcred
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: dhis2-operator-controller-manager
+      terminationGracePeriodSeconds: 10
+      volumes:
+      - name: schema-dumps
+        persistentVolumeClaim:
+          claimName: dhis2-schema-dumps
+          readOnly: true

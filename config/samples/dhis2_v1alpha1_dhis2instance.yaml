@@ -1,0 +1,27 @@
+apiVersion: dhis2.yalim.cloud/v1alpha1
+kind: DHIS2Instance
+metadata:
+  labels:
+    app.kubernetes.io/name: dhis2-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: dhis2instance-sample
+spec:
+  instanceName: "test-instance"
+  dhis2Version: "2.40.0.0"
+  db:
+    hostname: "test-db-host"
+    username: "dhis2"
+    database: "dhis2"
+  dataVolume:
+    storageClass: "standard"
+    size: "10Gi"
+  dbVolume:
+    storageClass: "standard"
+    size: "20Gi"
+  # Enable Redis for cache invalidation and shared data store
+  redisVolume:
+    storageClass: "standard"
+    size: "5Gi"
+  env:
+    - name: "WAIT_FOR_DB_CONTAINER"
+      value: "postgres"

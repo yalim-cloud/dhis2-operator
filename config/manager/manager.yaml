@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    control-plane: controller-manager
+    app.kubernetes.io/name: dhis2-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: controller-manager
+  namespace: system
+  labels:
+    control-plane: controller-manager
+    app.kubernetes.io/name: dhis2-operator
+    app.kubernetes.io/managed-by: kustomize
+spec:
+  selector:
+    matchLabels:
+      control-plane: controller-manager
+      app.kubernetes.io/name: dhis2-operator
+  replicas: 1
+  # Recreate (not RollingUpdate) is REQUIRED: the pod mounts the ReadWriteOnce
+  # PVC dhis2-schema-dumps. With RollingUpdate the surge pod can never attach
+  # the RWO volume while the old pod still holds it (Multi-Attach error),
+  # deadlocking every rollout. Recreate terminates the old pod first so the
+  # volume detaches before the new pod starts. Safe: replicas=1 + leader-elect.
+  strategy:
+    type: Recreate
+    # Must explicitly null rollingUpdate: the API server defaults it on the
+    # live object, and server-side apply rejects type=Recreate while the
+    # rollingUpdate field is still present.
+    rollingUpdate: null
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: manager
+      labels:
+        control-plane: controller-manager
+        app.kubernetes.io/name: dhis2-operator
+    spec:
+      # TODO(user): Uncomment the following code to configure the nodeAffinity expression
+      # according to the platforms which are supported by your solution.
+      # It is considered best practice to support multiple architectures. You can
+      # build your manager image using the makefile target docker-buildx.
+      # affinity:
+      #   nodeAffinity:
+      #     requiredDuringSchedulingIgnoredDuringExecution:
+      #       nodeSelectorTerms:
+      #         - matchExpressions:
+      #           - key: kubernetes.io/arch
+      #             operator: In
+      #             values:
+      #               - amd64
+      #               - arm64
+      #               - ppc64le
+      #               - s390x
+      #           - key: kubernetes.io/os
+      #             operator: In
+      #             values:
+      #               - linux
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - command:
+        - /manager
+        args:
+          - --leader-elect
+          - --health-probe-bind-address=:8081
+        image: ghcr.io/yalim-cloud/dhis2-operator:latest
+        name: manager
+        ports: []
+        env:
+        # Base domain for instance ingress hosts when no customDomain is set.
+        # Replace with your own domain.
+        - name: DEFAULT_DOMAIN
+          value: "example.com"
+        # POSTGRES_BOOTSTRAP_DISABLED=true is available as an emergency stop for
+        # the temporary bootstrap CPU profile; leave it unset in normal operation.
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - "ALL"
+          runAsNonRoot: true
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8081
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8081
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        # TODO(user): Configure the resources accordingly based on the project requirements.
+        # More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 128Mi
+        volumeMounts:
+        - name: schema-dumps
+          mountPath: /schema-dumps
+          readOnly: true
+      volumes:
+      - name: schema-dumps
+        persistentVolumeClaim:
+          claimName: dhis2-schema-dumps
+          readOnly: true
+      serviceAccountName: controller-manager
+      imagePullSecrets:
+        - name: regcred
+      terminationGracePeriodSeconds: 10
