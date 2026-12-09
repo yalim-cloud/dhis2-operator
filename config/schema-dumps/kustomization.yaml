@@ -1,0 +1,11 @@
+# Optional component: mounts a central PVC of DHIS2 schema dumps (fast init)
+# into the operator at /schema-dumps. Enable it from config/default after
+# creating the PVC with: kubectl apply -f config/schema-dumps/pvc.yaml
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+- path: manager_patch.yaml
+  target:
+    kind: Deployment
+    name: controller-manager

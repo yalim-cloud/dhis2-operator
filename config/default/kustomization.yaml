@@ -38,6 +38,12 @@ resources:
 # be able to communicate with the Webhook Server.
 #- ../network-policy
 
+# [SCHEMA DUMPS] Optional: mount a central PVC of pre-generated DHIS2 schema dumps
+# into the operator so new instances can skip the initial Flyway migrations.
+# Set your storage class in config/schema-dumps/pvc.yaml, apply it, then uncomment:
+#components:
+#- ../schema-dumps
+
 # Uncomment the patches line if you enable Metrics
 patches:
 # [METRICS] The following patch will enable the metrics endpoint using HTTPS and the port :8443.

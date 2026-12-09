@@ -1066,19 +1066,8 @@ spec:
             drop:
             - ALL
           runAsNonRoot: true
-        volumeMounts:
-        - mountPath: /schema-dumps
-          name: schema-dumps
-          readOnly: true
-      imagePullSecrets:
-      - name: regcred
       securityContext:
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: dhis2-operator-controller-manager
       terminationGracePeriodSeconds: 10
-      volumes:
-      - name: schema-dumps
-        persistentVolumeClaim:
-          claimName: dhis2-schema-dumps
-          readOnly: true

@@ -22,11 +22,10 @@ spec:
       control-plane: controller-manager
       app.kubernetes.io/name: dhis2-operator
   replicas: 1
-  # Recreate (not RollingUpdate) is REQUIRED: the pod mounts the ReadWriteOnce
-  # PVC dhis2-schema-dumps. With RollingUpdate the surge pod can never attach
-  # the RWO volume while the old pod still holds it (Multi-Attach error),
-  # deadlocking every rollout. Recreate terminates the old pod first so the
-  # volume detaches before the new pod starts. Safe: replicas=1 + leader-elect.
+  # Recreate (not RollingUpdate): when the optional schema-dumps component is
+  # enabled (config/schema-dumps), the pod mounts a PVC that may be
+  # ReadWriteOnce. With RollingUpdate the surge pod could not attach it while
+  # the old pod still holds it. Safe: replicas=1 + leader-elect.
   strategy:
     type: Recreate
     # Must explicitly null rollingUpdate: the API server defaults it on the
@@ -107,16 +106,5 @@ spec:
           requests:
             cpu: 10m
             memory: 128Mi
-        volumeMounts:
-        - name: schema-dumps
-          mountPath: /schema-dumps
-          readOnly: true
-      volumes:
-      - name: schema-dumps
-        persistentVolumeClaim:
-          claimName: dhis2-schema-dumps
-          readOnly: true
       serviceAccountName: controller-manager
-      imagePullSecrets:
-        - name: regcred
       terminationGracePeriodSeconds: 10

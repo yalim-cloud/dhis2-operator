@@ -693,6 +693,18 @@ make uninstall
 make undeploy
 ```
 
+### Optional: schema dumps (fast init)
+
+By default the operator runs without any extra volume, and new instances run the
+standard Flyway migrations on first start. To let new instances load a
+pre-generated schema dump instead (about 30 seconds instead of about 20 minutes):
+
+1. Set an RWX storage class in `config/schema-dumps/pvc.yaml` and apply it with
+   `kubectl apply -f config/schema-dumps/pvc.yaml`.
+2. Uncomment the `components: - ../schema-dumps` lines in `config/default/kustomization.yaml`
+   and redeploy.
+3. Capture a dump with `scripts/capture-schema-dump.sh`.
+
 ## RBAC Configuration
 
 The dhis2-operator requires specific RBAC permissions to function properly. When making changes to RBAC configurations, always apply them using kustomize to ensure proper naming:

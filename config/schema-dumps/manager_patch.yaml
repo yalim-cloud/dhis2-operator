@@ -1,0 +1,13 @@
+- op: add
+  path: /spec/template/spec/volumes
+  value:
+  - name: schema-dumps
+    persistentVolumeClaim:
+      claimName: dhis2-schema-dumps
+      readOnly: true
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts
+  value:
+  - name: schema-dumps
+    mountPath: /schema-dumps
+    readOnly: true
